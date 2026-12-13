@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lời Bài Hát" />
+  <meta name="theme-color" content="#0f172a" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%230f172a'/%3E%3Ccircle cx='90' cy='90' r='56' fill='%231e293b' stroke='%2338bdf8' stroke-width='6'/%3E%3Cpath d='M75 118V58l42-10v54' fill='none' stroke='%2338bdf8' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='65' cy='118' r='11' fill='%2334d399'/%3E%3Ccircle cx='107' cy='104' r='11' fill='%23fbbf24'/%3E%3C/svg%3E"
+  />
+  <link
+    rel="apple-touch-icon"
+    sizes="180x180"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%230f172a'/%3E%3Ccircle cx='90' cy='90' r='56' fill='%231e293b' stroke='%2338bdf8' stroke-width='6'/%3E%3Cpath d='M75 118V58l42-10v54' fill='none' stroke='%2338bdf8' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='65' cy='118' r='11' fill='%2334d399'/%3E%3Ccircle cx='107' cy='104' r='11' fill='%23fbbf24'/%3E%3C/svg%3E"
+  />
+  <title>Lời Bài Hát</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #38bdf8;
+      --accent-bg: rgba(56, 189, 248, 0.16);
+      --star: #fbbf24;
+      --ok: #34d399;
+      --border: #334155;
+      --lyric-size: 36px;
+      --lyric-line: 1.62;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 920px;
+      margin: 0 auto;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 52px;
+      padding: 0 44px 0 16px;
+      font-size: 20px;
+      color: var(--text);
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 10px;
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 50%;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 16px;
+      cursor: pointer;
+      display: none;
+    }
+
+    .clear-btn.visible {
+      display: block;
+    }
+
+    .icon-btn {
+      height: 52px;
+      padding: 0 15px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .gear-btn {
+      width: 52px;
+      padding: 0;
+      font-size: 24px;
+    }
+
+    .icon-btn.active {
+      border-color: var(--star);
+      color: var(--star);
+      background: rgba(251, 191, 36, 0.14);
+    }
+
+    .status-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: #162032;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .status-text {
+      color: var(--accent);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+
+    .song-strip {
+      display: flex;
+      gap: 10px;
+      padding: 12px 14px;
+      overflow-x: auto;
+      background: rgba(15, 23, 42, 0.8);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      scrollbar-width: none;
+    }
+
+    .song-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .song-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 11px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 17px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .song-chip.selected {
+      background: var(--accent-bg);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .star-mini {
+      color: var(--star);
+      font-size: 16px;
+    }
+
+    .stage {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 22px 110px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .song-header {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 18px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .song-title {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.28;
+      font-weight: 700;
+    }
+
+    .fav-btn {
+      width: 54px;
+      height: 54px;
+      flex-shrink: 0;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 28px;
+      cursor: pointer;
+    }
+
+    .fav-btn.starred {
+      color: var(--star);
+      border-color: var(--star);
+      background: rgba(251, 191, 36, 0.15);
+    }
+
+    .meta-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .tone-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 14px;
+    }
+
+    .tone-label {
+      font-size: 17px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .tone-input {
+      width: 112px;
+      height: 42px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--accent);
+      font-size: 20px;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+    }
+
+    .tone-input:focus {
+      border-color: var(--accent);
+    }
+
+    .font-sizer {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .font-btn {
+      height: 46px;
+      padding: 0 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .lyrics-box {
+      font-size: var(--lyric-size);
+      line-height: var(--lyric-line);
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+      letter-spacing: 0.25px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 64px 20px;
+      color: var(--muted);
+      font-size: 21px;
+      line-height: 1.55;
+    }
+
+    .drawer {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      z-index: 50;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .drawer.open {
+      display: flex;
+    }
+
+    .drawer-card {
+      width: 100%;
+      max-width: 780px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
+      padding: 22px;
+      border: 1px solid var(--border);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .drawer-title {
+      margin: 0;
+      font-size: 22px;
+    }
+
+    .menu-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .menu-action-btn {
+      width: 100%;
+      padding: 16px 18px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .menu-action-btn.update-action {
+      border-color: rgba(52, 211, 153, 0.55);
+      color: var(--ok);
+      background: rgba(52, 211, 153, 0.14);
+    }
+
+    .menu-sub {
+      display: block;
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .section-box {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-label-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--accent);
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 15px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .field input {
+      width: 100%;
+      height: 48px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 17px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .primary-btn {
+      height: 48px;
+      padding: 0 20px;
+      border: none;
+      border-radius: 12px;
+      background: var(--ok);
+      color: #052e16;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .accent-btn {
+      height: 48px;
+      padding: 0 18px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #082f49;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-msg {
+      margin-top: 12px;
+      font-size: 16px;
+      color: var(--accent);
+      line-height: 1.5;
+      min-height: 22px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="search-wrap">
+        <input
+          id="searchInput"
+          class="search-input"
+          type="search"
+          placeholder="Tìm tên hoặc lời bài hát..."
+          autocomplete="off"
+        />
+        <button id="clearSearchBtn" class="clear-btn" title="Xóa tìm kiếm">✕</button>
+      </div>
+      <button id="favFilterBtn" class="icon-btn" title="Lọc bài yêu thích">★ Sao</button>
+      <button id="settingsBtn" class="icon-btn gear-btn" title="Cài đặt" aria-label="Cài đặt">⚙</button>
+    </header>
+
+    <div class="status-strip">
+      <span id="statusText" class="status-text">Chưa gắn link Google Drive</span>
+      <span id="countText">0 bài</span>
+    </div>
+
+    <nav id="songStrip" class="song-strip" aria-label="Danh sách bài hát"></nav>
+
+    <main id="stage" class="stage"></main>
+  </div>
+
+  <!-- Cửa sổ bánh răng cài đặt chứa đầy đủ 3 chức năng -->
+  <div id="settingsDrawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="drawer-card">
+      <div class="drawer-header">
+        <h2 id="settingsTitle" class="drawer-title">⚙ Cài đặt</h2>
+        <button id="closeSettingsBtn" class="icon-btn">Đóng</button>
+      </div>
+
+      <div class="menu-stack">
+        <button id="menuUpdateBtn" class="menu-action-btn update-action">
+          <div>
+            ↻ Cập nhật bài hát từ Google Drive
+            <span class="menu-sub">Tải các bài hát mới từ thư mục Google Drive về máy</span>
+          </div>
+          <span>›</span>
+        </button>
+
+        <button id="menuBackupBtn" class="menu-action-btn">
+          <div>
+            💾 Sao lưu & Phục hồi (.json)
+            <span class="menu-sub">Lưu tệp .json về iPad hoặc chọn tệp .json có sẵn để phục hồi</span>
+          </div>
+          <span>›</span>
+        </button>
+
+        <button id="menuLinkBtn" class="menu-action-btn">
+          <div>
+            🔗 Link thư mục Google Drive
+            <span class="menu-sub">Nhập hoặc đổi link thư mục Google Drive</span>
+          </div>
+          <span>›</span>
+        </button>
+      </div>
+
+      <!-- Khối Sao lưu & Phục hồi -->
+      <div id="backupPanel" class="section-box" style="display:none;">
+        <div class="section-label-title">Sao lưu & Phục hồi tệp (.json)</div>
+        <p style="margin:0 0 10px;color:var(--muted);font-size:15px;line-height:1.5;">
+          Bấm <b>Sao lưu</b> để tải tệp <b>.json</b> (gồm bài hát, sao ★ và tone) về iPad. Khi <b>Phục hồi</b>, chọn tệp <b>.json</b> đã chép sẵn trên máy.
+        </p>
+        <div class="btn-row">
+          <button id="exportBackupBtn" class="accent-btn">Sao lưu (tải file .json về iPad)</button>
+          <label class="primary-btn" style="cursor:pointer;">
+            Phục hồi (chọn file .json có sẵn)
+            <input id="restoreFileInput" type="file" accept=".json,application/json" hidden />
+          </label>
+        </div>
+      </div>
+
+      <!-- Khối Link Google Drive -->
+      <div id="linkPanel" class="section-box" style="display:none;">
+        <div class="section-label-title">Link thư mục Google Drive (1 lần)</div>
+        <div class="field">
+          <label for="driveLinkInput">Link thư mục Google Drive của bạn</label>
+          <input
+            id="driveLinkInput"
+            type="url"
+            placeholder="https://drive.google.com/drive/folders/..."
+          />
+        </div>
+        <div class="btn-row">
+          <button id="saveLinkAndUpdateBtn" class="primary-btn">Lưu & Cập nhật ngay</button>
+        </div>
+      </div>
+
+      <div id="settingsMsg" class="modal-msg"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORE_CFG_KEY = "karaoke_apps_script_cfg_v1";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby0AmUdOHCBwbuh1ci9KlrpKlo2zmUeWkJXV-5CypH3AxgIyg4v3O43Im21iru1uIPg/exec";
+
+    let cfg = JSON.parse(localStorage.getItem(STORE_CFG_KEY) || "null") || {
+      driveLink: "",
+      fontSize: 36
+    };
+
+    function removeDiacritics(str = "") {
+      return str
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/Đ/g, "D")
+        .toLowerCase();
+    }
+
+    function extractFolderId(raw = "") {
+      const s = raw.trim();
+      if (!s) return "";
+      const m = s.match(/folders\/([a-zA-Z0-9_-]+)/) || s.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      return m ? m[1] : s;
+    }
+
+    function scopeKey(part, folderId) {
+      return `karaoke_gs_${folderId || "none"}_${part}`;
+    }
+
+    function makeSongId(song) {
+      const base = `${song.title || "bai-hat"}_${song.savedAt || ""}`;
+      return removeDiacritics(base).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || String(Math.random());
+    }
+
+    let songs = [];
+    let favorites = [];
+    let tones = {};
+    let selectedId = null;
+    let searchQuery = "";
+    let onlyFavorites = false;
+
+    function loadScopedData() {
+      const folderId = extractFolderId(cfg.driveLink);
+      if (!folderId) {
+        songs = [];
+        favorites = [];
+        tones = {};
+        selectedId = null;
+        return;
+      }
+      songs = JSON.parse(localStorage.getItem(scopeKey("songs", folderId)) || "[]");
+      favorites = JSON.parse(localStorage.getItem(scopeKey("favs", folderId)) || "[]");
+      tones = JSON.parse(localStorage.getItem(scopeKey("tones", folderId)) || "{}");
+      selectedId = songs[0]?.id || null;
+    }
+
+    function saveScopedData() {
+      localStorage.setItem(STORE_CFG_KEY, JSON.stringify({
+        driveLink: cfg.driveLink || "",
+        fontSize: cfg.fontSize || 36
+      }));
+      const folderId = extractFolderId(cfg.driveLink);
+      if (!folderId) return;
+      localStorage.setItem(scopeKey("songs", folderId), JSON.stringify(songs));
+      localStorage.setItem(scopeKey("favs", folderId), JSON.stringify(favorites));
+      localStorage.setItem(scopeKey("tones", folderId), JSON.stringify(tones));
+    }
+
+    function applyFontSize() {
+      document.documentElement.style.setProperty("--lyric-size", `${cfg.fontSize || 36}px`);
+    }
+
+    const searchInput = document.getElementById("searchInput");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
+    const favFilterBtn = document.getElementById("favFilterBtn");
+    const settingsBtn = document.getElementById("settingsBtn");
+    const settingsDrawer = document.getElementById("settingsDrawer");
+    const closeSettingsBtn = document.getElementById("closeSettingsBtn");
+    const menuUpdateBtn = document.getElementById("menuUpdateBtn");
+    const menuBackupBtn = document.getElementById("menuBackupBtn");
+    const menuLinkBtn = document.getElementById("menuLinkBtn");
+    const backupPanel = document.getElementById("backupPanel");
+    const linkPanel = document.getElementById("linkPanel");
+    const exportBackupBtn = document.getElementById("exportBackupBtn");
+    const restoreFileInput = document.getElementById("restoreFileInput");
+    const driveLinkInput = document.getElementById("driveLinkInput");
+    const saveLinkAndUpdateBtn = document.getElementById("saveLinkAndUpdateBtn");
+    const settingsMsg = document.getElementById("settingsMsg");
+    const statusText = document.getElementById("statusText");
+    const countText = document.getElementById("countText");
+    const songStrip = document.getElementById("songStrip");
+    const stage = document.getElementById("stage");
+
+    function setStatus(msg) {
+      statusText.textContent = msg;
+      countText.textContent = `${songs.length} bài`;
+    }
+
+    function getFilteredSongs() {
+      const q = removeDiacritics(searchQuery.trim());
+      return songs.filter(song => {
+        if (onlyFavorites && !favorites.includes(song.id)) return false;
+        if (!q) return true;
+        return removeDiacritics(`${song.title} ${song.lyrics}`).includes(q);
+      });
+    }
+
+    function shortTitle(title = "") {
+      const idx = title.indexOf("♪");
+      return (idx > 0 ? title.slice(0, idx) : title).trim();
+    }
+
+    function renderStrip(filtered) {
+      songStrip.innerHTML = "";
+      if (!filtered.length) return;
+      if (!filtered.some(s => s.id === selectedId)) {
+        selectedId = filtered[0].id;
+      }
+
+      filtered.forEach(song => {
+        const btn = document.createElement("button");
+        btn.className = `song-chip ${song.id === selectedId ? "selected" : ""}`;
+        const isFav = favorites.includes(song.id);
+        const toneText = tones[song.id] ? ` [${tones[song.id]}]` : "";
+        btn.innerHTML = `${isFav ? '<span class="star-mini">★</span>' : ""}<span>${shortTitle(song.title)}${toneText}</span>`;
+        btn.onclick = () => {
+          selectedId = song.id;
+          render();
+          stage.scrollTop = 0;
+        };
+        songStrip.appendChild(btn);
+      });
+    }
+
+    function renderStage(filtered) {
+      if (!cfg.driveLink) {
+        stage.innerHTML = `
+          <div class="empty-state">
+            Bấm nút <b>⚙</b> ở góc trên &rarr; chọn <b>Link thư mục Google Drive</b> để dán link một lần.<br/>
+            Từ lần sau chỉ cần vào <b>⚙</b> bấm <b>↻ Cập nhật bài hát từ Google Drive</b>.
+          </div>
+        `;
+        return;
+      }
+
+      const song = filtered.find(s => s.id === selectedId) || filtered[0];
+      if (!song) {
+        stage.innerHTML = `
+          <div class="empty-state">
+            Chưa có bài hát nào trong máy.<br/>
+            Hãy bấm nút <b>⚙</b> &rarr; chọn <b>↻ Cập nhật bài hát từ Google Drive</b>.
+          </div>
+        `;
+        return;
+      }
+
+      selectedId = song.id;
+      const isFav = favorites.includes(song.id);
+      const currentTone = tones[song.id] || "";
+
+      stage.innerHTML = `
+        <div class="song-header">
+          <div class="title-row">
+            <h1 class="song-title">${song.title}</h1>
+            <button id="toggleFavBtn" class="fav-btn ${isFav ? "starred" : ""}" title="Đánh dấu yêu thích">
+              ${isFav ? "★" : "☆"}
+            </button>
+          </div>
+
+          <div class="meta-controls">
+            <div class="tone-box">
+              <span class="tone-label">Tone:</span>
+              <input
+                id="toneInput"
+                class="tone-input"
+                type="text"
+                placeholder="VD: Am, +2"
+                value="${currentTone.replace(/"/g, "&quot;")}"
+              />
+            </div>
+
+            <div class="font-sizer">
+              <button id="fontDownBtn" class="font-btn" title="Giảm cỡ chữ">A-</button>
+              <button id="fontUpBtn" class="font-btn" title="Tăng cỡ chữ">A+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lyrics-box">${song.lyrics}</div>
+      `;
+
+      document.getElementById("toggleFavBtn").onclick = () => {
+        if (favorites.includes(song.id)) {
+          favorites = favorites.filter(id => id !== song.id);
+        } else {
+          favorites.push(song.id);
+        }
+        saveScopedData();
+        render();
+      };
+
+      document.getElementById("toneInput").oninput = (e) => {
+        const val = e.target.value.trim();
+        if (val) tones[song.id] = val;
+        else delete tones[song.id];
+        saveScopedData();
+        renderStrip(filtered);
+      };
+
+      document.getElementById("fontDownBtn").onclick = () => {
+        cfg.fontSize = Math.max(24, (cfg.fontSize || 36) - 2);
+        applyFontSize();
+        saveScopedData();
+      };
+
+      document.getElementById("fontUpBtn").onclick = () => {
+        cfg.fontSize = Math.min(58, (cfg.fontSize || 36) + 2);
+        applyFontSize();
+        saveScopedData();
+      };
+    }
+
+    function render() {
+      countText.textContent = `${songs.length} bài`;
+      const filtered = getFilteredSongs();
+      renderStrip(filtered);
+      renderStage(filtered);
+    }
+
+    function mergeNewSongs(rawList) {
+      let added = 0;
+      for (const item of rawList) {
+        if (!item || !item.title || !item.lyrics) continue;
+        const id = makeSongId(item);
+        const exists = songs.some(s => s.id === id || s.title === item.title);
+        if (!exists) {
+          songs.unshift({
+            id,
+            title: String(item.title),
+            source: String(item.source || "drive"),
+            savedAt: item.savedAt || new Date().toISOString(),
+            lyrics: String(item.lyrics)
+          });
+          added++;
+        }
+      }
+      if (added > 0) {
+        selectedId = songs[0].id;
+      }
+      saveScopedData();
+      render();
+      return added;
+    }
+
+    function exportBackupFile() {
+      const folderId = extractFolderId(cfg.driveLink) || "default";
+      const payload = {
+        app: "so-loi-bai-hat-ipad",
+        exportedAt: new Date().toISOString(),
+        driveLink: cfg.driveLink || "",
+        folderId,
+        fontSize: cfg.fontSize || 36,
+        songs,
+        favorites,
+        tones
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const stamp = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `sao-luu-loi-bai-hat-${folderId.slice(0, 8)}-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      settingsMsg.textContent = `Đã lưu file sao lưu (${songs.length} bài, ${favorites.length} sao, ${Object.keys(tones).length} tone) về iPad.`;
+    }
+
+    async function restoreFromBackupFile(file) {
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+
+        if (!data || !Array.isArray(data.songs)) {
+          settingsMsg.textContent = "File không đúng định dạng sao lưu .json hợp lệ.";
+          return;
+        }
+
+        if (data.driveLink && !cfg.driveLink) {
+          cfg.driveLink = String(data.driveLink);
+        }
+        if (typeof data.fontSize === "number") {
+          cfg.fontSize = data.fontSize;
+          applyFontSize();
+        }
+
+        const restoredSongs = data.songs
+          .filter(s => s && s.title && s.lyrics)
+          .map(s => ({
+            id: s.id || makeSongId(s),
+            title: String(s.title),
+            source: String(s.source || "backup"),
+            savedAt: s.savedAt || new Date().toISOString(),
+            lyrics: String(s.lyrics)
+          }));
+
+        songs = restoredSongs;
+        favorites = Array.isArray(data.favorites) ? data.favorites.map(String) : [];
+        tones = (data.tones && typeof data.tones === "object") ? { ...data.tones } : {};
+        selectedId = songs[0]?.id || null;
+
+        saveScopedData();
+        render();
+        setStatus(`Đã phục hồi ${songs.length} bài từ file ${file.name}`);
+        settingsMsg.textContent = `Phục hồi thành công từ "${file.name}": ${songs.length} bài, ${favorites.length} sao, ${Object.keys(tones).length} tone.`;
+      } catch {
+        settingsMsg.textContent = "Không đọc được file .json đã chọn. Kiểm tra lại file đã chép trên máy.";
+      }
+    }
+
+    async function syncFromAppsScript() {
+      const folderId = extractFolderId(cfg.driveLink);
+
+      if (!folderId) {
+        setStatus("Chưa có link thư mục Google Drive");
+        backupPanel.style.display = "none";
+        linkPanel.style.display = "block";
+        driveLinkInput.value = cfg.driveLink || "";
+        settingsMsg.textContent = "Vui lòng nhập link thư mục Google Drive trước.";
+        settingsDrawer.classList.add("open");
+        return;
+      }
+
+      setStatus("Đang đồng bộ bài mới từ Google Drive...");
+      settingsMsg.textContent = "Đang tải bài mới từ Google Drive...";
+      try {
+        const url = `${APPS_SCRIPT_URL}?folderId=${encodeURIComponent(folderId)}&_t=${Date.now()}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || "Không lấy được dữ liệu từ Apps Script.");
+        }
+
+        const added = mergeNewSongs(data.songs || []);
+        const now = new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+        const msg = added > 0 ? `Đã tải ${added} bài mới (${now})` : `Đã cập nhật lúc ${now} (không có bài mới)`;
+        setStatus(msg);
+        settingsMsg.textContent = msg;
+      } catch (err) {
+        const errMsg = `Lỗi cập nhật: ${err.message}`;
+        setStatus(errMsg);
+        settingsMsg.textContent = errMsg;
+      }
+    }
+
+    searchInput.oninput = (e) => {
+      searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle("visible", searchQuery.length > 0);
+      render();
+    };
+
+    clearSearchBtn.onclick = () => {
+      searchQuery = "";
+      searchInput.value = "";
+      clearSearchBtn.classList.remove("visible");
+      render();
+    };
+
+    favFilterBtn.onclick = () => {
+      onlyFavorites = !onlyFavorites;
+      favFilterBtn.classList.toggle("active", onlyFavorites);
+      render();
+    };
+
+    settingsBtn.onclick = () => {
+      backupPanel.style.display = "none";
+      linkPanel.style.display = "none";
+      settingsMsg.textContent = "";
+      settingsDrawer.classList.add("open");
+    };
+
+    closeSettingsBtn.onclick = () => {
+      settingsDrawer.classList.remove("open");
+    };
+
+    menuUpdateBtn.onclick = syncFromAppsScript;
+
+    menuBackupBtn.onclick = () => {
+      linkPanel.style.display = "none";
+      backupPanel.style.display = backupPanel.style.display === "block" ? "none" : "block";
+      settingsMsg.textContent = "";
+    };
+
+    menuLinkBtn.onclick = () => {
+      backupPanel.style.display = "none";
+      driveLinkInput.value = cfg.driveLink || "";
+      linkPanel.style.display = linkPanel.style.display === "block" ? "none" : "block";
+      settingsMsg.textContent = "";
+    };
+
+    exportBackupBtn.onclick = exportBackupFile;
+
+    restoreFileInput.onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      await restoreFromBackupFile(file);
+      restoreFileInput.value = "";
+    };
+
+    saveLinkAndUpdateBtn.onclick = async () => {
+      const nextLink = driveLinkInput.value.trim();
+      if (!nextLink) {
+        settingsMsg.textContent = "Vui lòng dán link thư mục Google Drive.";
+        return;
+      }
+      cfg.driveLink = nextLink;
+      saveScopedData();
+      loadScopedData();
+      render();
+      linkPanel.style.display = "none";
+      await syncFromAppsScript();
+    };
+
+    applyFontSize();
+    loadScopedData();
+    if (cfg.driveLink) {
+      setStatus("Sẵn sàng — mở ⚙ để cập nhật bài mới");
+    }
+    render();
+  </script>
+</body>
+</html>
