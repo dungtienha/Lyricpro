@@ -308,21 +308,42 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 6px;
       padding-bottom: 12px;
       margin-bottom: 14px;
       border-bottom: 1px solid var(--border);
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .quick-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .edit-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .tone-chorus-fav-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .fav-btn {
-      width: 48px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       flex-shrink: 0;
       border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--muted);
-      font-size: 24px;
+      font-size: 22px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -338,29 +359,30 @@
     .tone-box {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 5px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 4px 10px;
-      height: 44px;
+      padding: 4px 7px;
+      height: 42px;
+      flex-shrink: 0;
     }
 
     .tone-label {
-      font-size: 16px;
+      font-size: 14px;
       color: var(--muted);
       font-weight: 700;
       white-space: nowrap;
     }
 
     .tone-input {
-      width: 96px;
-      height: 36px;
+      width: 62px;
+      height: 34px;
       border: 1px solid var(--border);
       border-radius: 8px;
       background: var(--bg);
       color: var(--accent);
-      font-size: 18px;
+      font-size: 16px;
       font-weight: 700;
       text-align: center;
       outline: none;
@@ -370,21 +392,65 @@
       border-color: var(--accent);
     }
 
+    .edit-toggle-btn,
+    .reload-song-btn,
+    .chorus-btn {
+      height: 42px;
+      padding: 0 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .chorus-btn {
+      border-color: rgba(251, 191, 36, 0.5);
+      color: var(--star);
+      background: rgba(251, 191, 36, 0.12);
+    }
+
+    .chorus-btn.disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .reload-song-btn {
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .reload-song-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .edit-toggle-btn.saving {
+      border-color: var(--ok);
+      color: #052e16;
+      background: var(--ok);
+    }
+
     .font-sizer {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-shrink: 0;
     }
 
     .font-btn {
-      height: 44px;
-      padding: 0 13px;
+      height: 42px;
+      padding: 0 11px;
       border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 700;
       cursor: pointer;
     }
@@ -396,6 +462,32 @@
       word-break: break-word;
       color: var(--text);
       letter-spacing: 0.25px;
+    }
+
+    .chorus-anchor {
+      display: inline;
+      scroll-margin-top: 24px;
+    }
+
+    .chorus-flash {
+      background: rgba(251, 191, 36, 0.22);
+      border-radius: 8px;
+      transition: background 0.8s ease;
+    }
+
+    .lyrics-editor {
+      width: 100%;
+      min-height: 62dvh;
+      padding: 16px;
+      border-radius: 14px;
+      border: 1.5px solid var(--accent);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: calc(var(--lyric-size) * 0.72);
+      line-height: var(--lyric-line);
+      resize: vertical;
+      outline: none;
     }
 
     .empty-state {
@@ -701,6 +793,26 @@
     let searchQuery = "";
     let onlyFavorites = false;
     let isHomeListMode = true;
+    let isEditingLyrics = false;
+    let isReloadingSong = false;
+
+    function shortTitle(title = "") {
+      const idx = title.indexOf("♪");
+      return (idx > 0 ? title.slice(0, idx) : title).trim();
+    }
+
+    function sortSongsAZ(list) {
+      return [...list].sort((a, b) => {
+        const nameA = shortTitle(a?.title || "");
+        const nameB = shortTitle(b?.title || "");
+        const plainA = removeDiacritics(nameA);
+        const plainB = removeDiacritics(nameB);
+        if (plainA !== plainB) {
+          return plainA.localeCompare(plainB, "en", { sensitivity: "base" });
+        }
+        return nameA.localeCompare(nameB, "vi", { sensitivity: "base" });
+      });
+    }
 
     function loadScopedData() {
       const folderId = extractFolderId(cfg.driveLink);
@@ -711,7 +823,7 @@
         selectedId = null;
         return;
       }
-      songs = JSON.parse(localStorage.getItem(scopeKey("songs", folderId)) || "[]");
+      songs = sortSongsAZ(JSON.parse(localStorage.getItem(scopeKey("songs", folderId)) || "[]"));
       favorites = JSON.parse(localStorage.getItem(scopeKey("favs", folderId)) || "[]");
       tones = JSON.parse(localStorage.getItem(scopeKey("tones", folderId)) || "{}");
       selectedId = songs[0]?.id || null;
@@ -762,16 +874,12 @@
 
     function getFilteredSongs() {
       const q = removeDiacritics(searchQuery.trim());
-      return songs.filter(song => {
+      const filtered = songs.filter(song => {
         if (onlyFavorites && !favorites.includes(song.id)) return false;
         if (!q) return true;
         return removeDiacritics(`${song.title} ${song.lyrics}`).includes(q);
       });
-    }
-
-    function shortTitle(title = "") {
-      const idx = title.indexOf("♪");
-      return (idx > 0 ? title.slice(0, idx) : title).trim();
+      return sortSongsAZ(filtered);
     }
 
     function stripMetaNoise(str = "") {
@@ -822,11 +930,121 @@
       return text;
     }
 
+    function findDkColonIndex(line = "") {
+      const raw = String(line || "");
+      const plain = removeDiacritics(raw);
+      const match = plain.match(/(?:^|[^a-z0-9])dk\s*:/i);
+      if (!match) return -1;
+      const colonInPlain = plain.indexOf(":", match.index);
+      return colonInPlain >= 0 ? colonInPlain : match.index;
+    }
+
+    function hasChorusInLyrics(text = "") {
+      return String(text || "").split("\n").some(line => findDkColonIndex(line) >= 0);
+    }
+
+    function escapeHtml(str = "") {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function buildLyricsHtml(text = "") {
+      const lines = String(text || "").split("\n");
+      let foundChorus = false;
+      return lines.map((line, idx) => {
+        const suffix = idx < lines.length - 1 ? "\n" : "";
+        if (!foundChorus) {
+          const dkIdx = findDkColonIndex(line);
+          if (dkIdx >= 0) {
+            foundChorus = true;
+            const prefix = line.slice(0, dkIdx + 1);
+            const rest = line.slice(dkIdx + 1);
+            return `<span id="chorusTarget" class="chorus-anchor">${escapeHtml(prefix)}</span>${escapeHtml(rest)}${suffix}`;
+          }
+        }
+        return `${escapeHtml(line)}${suffix}`;
+      }).join("");
+    }
+
+    function jumpToChorus() {
+      const target = document.getElementById("chorusTarget");
+      if (!target) {
+        setStatus("Không tìm thấy chữ ĐK: nào trong bài này");
+        return;
+      }
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      target.classList.remove("chorus-flash");
+      void target.offsetWidth;
+      target.classList.add("chorus-flash");
+      setTimeout(() => {
+        target.classList.remove("chorus-flash");
+      }, 1200);
+    }
+
     function openSong(songId) {
       selectedId = songId;
       isHomeListMode = false;
+      isEditingLyrics = false;
       render();
       stage.scrollTop = 0;
+    }
+
+    async function reloadSongFromDrive(song) {
+      if (!song || isReloadingSong) return;
+      const folderId = extractFolderId(cfg.driveLink);
+      if (!folderId) {
+        backupPanel.style.display = "none";
+        linkPanel.style.display = "block";
+        driveLinkInput.value = cfg.driveLink || "";
+        settingsMsg.textContent = "Vui lòng nhập link thư mục Google Drive trước.";
+        settingsDrawer.classList.add("open");
+        return;
+      }
+
+      isReloadingSong = true;
+      setStatus(`Đang tải lại "${shortTitle(song.title)}" từ Google Drive...`);
+      render();
+
+      try {
+        const url = `${APPS_SCRIPT_URL}?folderId=${encodeURIComponent(folderId)}&_t=${Date.now()}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || "Không lấy được dữ liệu từ Google Drive.");
+        }
+
+        const remoteList = Array.isArray(data.songs) ? data.songs : [];
+        const targetShort = removeDiacritics(shortTitle(song.title));
+        const targetFull = removeDiacritics(song.title);
+
+        const matched = remoteList.find(item => {
+          if (!item || !item.title || !item.lyrics) return false;
+          const itemShort = removeDiacritics(shortTitle(item.title));
+          const itemFull = removeDiacritics(item.title);
+          return item.title === song.title || itemFull === targetFull || (targetShort && itemShort === targetShort);
+        });
+
+        if (!matched) {
+          setStatus(`Không tìm thấy "${shortTitle(song.title)}" trong thư mục Google Drive`);
+          return;
+        }
+
+        song.lyrics = String(matched.lyrics);
+        if (matched.title) {
+          song.title = String(matched.title);
+        }
+        isEditingLyrics = false;
+        saveScopedData();
+        setStatus(`Đã tải lại từ Google Drive: ${shortTitle(song.title)}`);
+      } catch (err) {
+        setStatus(`Lỗi tải lại: ${err.message}`);
+      } finally {
+        isReloadingSong = false;
+        render();
+      }
     }
 
     function renderStrip(filtered) {
@@ -842,7 +1060,7 @@
         btn.className = `song-chip ${isSelected ? "selected" : ""}`;
         const isFav = favorites.includes(song.id);
         const toneText = tones[song.id] ? ` [${tones[song.id]}]` : "";
-        btn.innerHTML = `${isFav ? '<span class="star-mini">★</span>' : ""}<span>${shortTitle(song.title)}${toneText}</span>`;
+        btn.innerHTML = `${isFav ? '<span class="star-mini">★</span>' : ""}<span>${escapeHtml(shortTitle(song.title))}${escapeHtml(toneText)}</span>`;
         btn.onclick = () => {
           openSong(song.id);
         };
@@ -877,7 +1095,7 @@
 
       filtered.forEach(song => {
         const isFav = favorites.includes(song.id);
-        const toneVal = tones[song.id] ? `<span class="tone-badge">${tones[song.id]}</span>` : "";
+        const toneVal = tones[song.id] ? `<span class="tone-badge">${escapeHtml(tones[song.id])}</span>` : "";
         const cueText = getFirstLyricCue(song);
 
         const item = document.createElement("div");
@@ -889,7 +1107,7 @@
         const titleBtn = document.createElement("button");
         titleBtn.type = "button";
         titleBtn.className = "song-list-title-btn";
-        titleBtn.innerHTML = `${isFav ? '<span class="star-mini">★</span>' : ""}<span class="song-list-title-text">${shortTitle(song.title)}</span>${toneVal}`;
+        titleBtn.innerHTML = `${isFav ? '<span class="star-mini">★</span>' : ""}<span class="song-list-title-text">${escapeHtml(shortTitle(song.title))}</span>${toneVal}`;
         titleBtn.onclick = () => openSong(song.id);
 
         mainBox.appendChild(titleBtn);
@@ -960,22 +1178,54 @@
       const isFav = favorites.includes(song.id);
       const currentTone = tones[song.id] || "";
       const bodyLyrics = cleanLyrics(song.lyrics, song.title);
+      const hasChorus = hasChorusInLyrics(bodyLyrics);
 
       stage.innerHTML = `
         <div class="quick-bar">
-          <button id="toggleFavBtn" class="fav-btn ${isFav ? "starred" : ""}" title="Đánh dấu yêu thích">
-            ${isFav ? "★" : "☆"}
-          </button>
+          <div class="edit-group">
+            <button
+              id="editSaveBtn"
+              type="button"
+              class="edit-toggle-btn ${isEditingLyrics ? "saving" : ""}"
+              title="${isEditingLyrics ? "Lưu lời bài hát" : "Sửa lời bài hát"}"
+            >
+              ${isEditingLyrics ? "Lưu" : "Sửa"}
+            </button>
+            <button
+              id="reloadSongBtn"
+              type="button"
+              class="reload-song-btn"
+              title="Tải lại lời gốc bài này từ Google Drive"
+              ${isReloadingSong ? "disabled" : ""}
+            >
+              ${isReloadingSong ? "..." : "Tải lại"}
+            </button>
+          </div>
 
-          <div class="tone-box">
-            <span class="tone-label">Tone:</span>
-            <input
-              id="toneInput"
-              class="tone-input"
-              type="text"
-              placeholder="VD: Am, +2"
-              value="${currentTone.replace(/"/g, "&quot;")}"
-            />
+          <div class="tone-chorus-fav-group">
+            <div class="tone-box">
+              <span class="tone-label">Tone:</span>
+              <input
+                id="toneInput"
+                class="tone-input"
+                type="text"
+                placeholder="Am, +2"
+                value="${escapeHtml(currentTone)}"
+              />
+            </div>
+
+            <button
+              id="chorusBtn"
+              type="button"
+              class="chorus-btn ${hasChorus ? "" : "disabled"}"
+              title="${hasChorus ? "Nhảy nhanh tới chữ ĐK:" : "Bài này chưa có chữ ĐK:"}"
+            >
+              Điệp khúc
+            </button>
+
+            <button id="toggleFavBtn" class="fav-btn ${isFav ? "starred" : ""}" title="Đánh dấu yêu thích">
+              ${isFav ? "★" : "☆"}
+            </button>
           </div>
 
           <div class="font-sizer">
@@ -984,7 +1234,10 @@
           </div>
         </div>
 
-        <div class="lyrics-box">${bodyLyrics}</div>
+        ${isEditingLyrics
+          ? `<textarea id="lyricsEditor" class="lyrics-editor" spellcheck="false">${escapeHtml(bodyLyrics)}</textarea>`
+          : `<div class="lyrics-box">${buildLyricsHtml(bodyLyrics)}</div>`
+        }
       `;
 
       document.getElementById("toggleFavBtn").onclick = () => {
@@ -1005,6 +1258,43 @@
         renderStrip(filtered);
       };
 
+      document.getElementById("editSaveBtn").onclick = () => {
+        if (!isEditingLyrics) {
+          isEditingLyrics = true;
+          render();
+          const editor = document.getElementById("lyricsEditor");
+          if (editor) {
+            editor.focus();
+            editor.setSelectionRange(editor.value.length, editor.value.length);
+          }
+          return;
+        }
+
+        const editor = document.getElementById("lyricsEditor");
+        const updatedText = editor ? editor.value : bodyLyrics;
+        song.lyrics = updatedText;
+        isEditingLyrics = false;
+        saveScopedData();
+        render();
+        setStatus(`Đã lưu lời bài hát: ${shortTitle(song.title)}`);
+      };
+
+      document.getElementById("reloadSongBtn").onclick = () => {
+        reloadSongFromDrive(song);
+      };
+
+      document.getElementById("chorusBtn").onclick = () => {
+        if (!hasChorus) {
+          setStatus("Không tìm thấy chữ ĐK: nào trong bài này");
+          return;
+        }
+        if (isEditingLyrics) {
+          isEditingLyrics = false;
+          render();
+        }
+        jumpToChorus();
+      };
+
       document.getElementById("fontDownBtn").onclick = () => {
         cfg.fontSize = Math.max(24, (cfg.fontSize || 36) - 2);
         applyFontSize();
@@ -1019,6 +1309,7 @@
     }
 
     function render() {
+      songs = sortSongsAZ(songs);
       countText.textContent = `${songs.length} bài`;
       const filtered = getFilteredSongs();
       renderStrip(filtered);
@@ -1032,7 +1323,7 @@
         const id = makeSongId(item);
         const exists = songs.some(s => s.id === id || s.title === item.title);
         if (!exists) {
-          songs.unshift({
+          songs.push({
             id,
             title: String(item.title),
             source: String(item.source || "drive"),
@@ -1042,7 +1333,8 @@
           added++;
         }
       }
-      if (added > 0) {
+      songs = sortSongsAZ(songs);
+      if (added > 0 && songs[0]) {
         selectedId = songs[0].id;
       }
       saveScopedData();
@@ -1105,7 +1397,7 @@
             lyrics: String(s.lyrics)
           }));
 
-        songs = restoredSongs;
+        songs = sortSongsAZ(restoredSongs);
         favorites = Array.isArray(data.favorites) ? data.favorites.map(String) : [];
         tones = (data.tones && typeof data.tones === "object") ? { ...data.tones } : {};
         selectedId = songs[0]?.id || null;
@@ -1139,7 +1431,7 @@
         const res = await fetch(url);
         const data = await res.json();
         if (!res.ok || !data.ok) {
-          throw new Error(data.error || "Không lấy được dữ liệu từ Apps Script.");
+          throw new Error(data.error || "Không lấy được dữ liệu từ Google Drive.");
         }
 
         const added = mergeNewSongs(data.songs || []);
@@ -1156,6 +1448,7 @@
 
     homeBtn.onclick = () => {
       isHomeListMode = true;
+      isEditingLyrics = false;
       render();
       stage.scrollTop = 0;
     };
