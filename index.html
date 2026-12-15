@@ -128,10 +128,17 @@
       gap: 6px;
     }
 
+    .home-btn,
     .gear-btn {
       width: 52px;
       padding: 0;
-      font-size: 24px;
+      font-size: 23px;
+    }
+
+    .home-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-bg);
     }
 
     .icon-btn.active {
@@ -208,6 +215,93 @@
       overflow-y: auto;
       padding: 14px 20px 110px;
       -webkit-overflow-scrolling: touch;
+    }
+
+    .song-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .song-list-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .song-list-main {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .song-list-title-btn {
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 0;
+      text-align: left;
+      color: var(--text);
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.32;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .song-list-title-btn:hover .song-list-title-text,
+    .song-list-title-btn:active .song-list-title-text {
+      color: var(--accent);
+    }
+
+    .tone-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 8px;
+      background: var(--accent-bg);
+      color: var(--accent);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .song-list-cue {
+      margin-top: 6px;
+      font-size: 18px;
+      line-height: 1.45;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .list-fav-btn {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 22px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .list-fav-btn.starred {
+      color: var(--star);
+      border-color: var(--star);
+      background: rgba(251, 191, 36, 0.15);
     }
 
     .quick-bar {
@@ -472,6 +566,7 @@
 <body>
   <div class="app">
     <header class="topbar">
+      <button id="homeBtn" class="icon-btn home-btn active" title="Danh sách bài hát" aria-label="Danh sách bài hát">⌂</button>
       <div class="search-wrap">
         <input
           id="searchInput"
@@ -605,6 +700,7 @@
     let selectedId = null;
     let searchQuery = "";
     let onlyFavorites = false;
+    let isHomeListMode = true;
 
     function loadScopedData() {
       const folderId = extractFolderId(cfg.driveLink);
@@ -637,6 +733,7 @@
       document.documentElement.style.setProperty("--lyric-size", `${cfg.fontSize || 36}px`);
     }
 
+    const homeBtn = document.getElementById("homeBtn");
     const searchInput = document.getElementById("searchInput");
     const clearSearchBtn = document.getElementById("clearSearchBtn");
     const favFilterBtn = document.getElementById("favFilterBtn");
@@ -677,6 +774,33 @@
       return (idx > 0 ? title.slice(0, idx) : title).trim();
     }
 
+    function stripMetaNoise(str = "") {
+      return String(str || "")
+        .replace(/\b\d+(\.\d+)?\s*(kb|mb|gb|k)\b/gi, "")
+        .replace(/♪/g, " ")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+    }
+
+    function getFirstLyricCue(song) {
+      const raw = String(song?.lyrics || "").replace(/\r\n/g, "\n");
+      const lines = raw.split("\n").map(l => l.trim()).filter(Boolean);
+      const titleHead = shortTitle(song?.title || "").toLowerCase();
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const cleaned = stripMetaNoise(line).replace(/^\d+[\).\s-]+/, "").trim();
+        if (!cleaned) continue;
+        const looksLikeHeader =
+          line.includes("♪") ||
+          /\b\d+(\.\d+)?\s*(kb|mb|gb|k)\b/i.test(line) ||
+          (titleHead && line.toLowerCase().startsWith(titleHead));
+        if (looksLikeHeader && i === 0) continue;
+        return cleaned;
+      }
+      return "";
+    }
+
     function cleanLyrics(rawLyrics = "", rawTitle = "") {
       let text = String(rawLyrics || "").replace(/\r\n/g, "\n").trim();
       const lines = text.split("\n");
@@ -685,7 +809,7 @@
         const titleHead = shortTitle(rawTitle);
         const looksLikeHeader =
           firstLine.includes("♪") ||
-          /\b\d+(\.\d+)?K\b/i.test(firstLine) ||
+          /\b\d+(\.\d+)?\s*(kb|mb|gb|k)\b/i.test(firstLine) ||
           (titleHead && firstLine.toLowerCase().startsWith(titleHead.toLowerCase()));
         if (looksLikeHeader) {
           lines.shift();
@@ -698,6 +822,13 @@
       return text;
     }
 
+    function openSong(songId) {
+      selectedId = songId;
+      isHomeListMode = false;
+      render();
+      stage.scrollTop = 0;
+    }
+
     function renderStrip(filtered) {
       songStrip.innerHTML = "";
       if (!filtered.length) return;
@@ -707,20 +838,103 @@
 
       filtered.forEach(song => {
         const btn = document.createElement("button");
-        btn.className = `song-chip ${song.id === selectedId ? "selected" : ""}`;
+        const isSelected = !isHomeListMode && song.id === selectedId;
+        btn.className = `song-chip ${isSelected ? "selected" : ""}`;
         const isFav = favorites.includes(song.id);
         const toneText = tones[song.id] ? ` [${tones[song.id]}]` : "";
         btn.innerHTML = `${isFav ? '<span class="star-mini">★</span>' : ""}<span>${shortTitle(song.title)}${toneText}</span>`;
         btn.onclick = () => {
-          selectedId = song.id;
-          render();
-          stage.scrollTop = 0;
+          openSong(song.id);
         };
         songStrip.appendChild(btn);
       });
     }
 
+    function renderHomeList(filtered) {
+      if (!cfg.driveLink) {
+        stage.innerHTML = `
+          <div class="empty-state">
+            Bấm nút <b>⚙</b> ở góc trên &rarr; chọn <b>Link thư mục Google Drive</b> để dán link một lần.<br/>
+            Từ lần sau chỉ cần vào <b>⚙</b> bấm <b>↻ Cập nhật bài hát từ Google Drive</b>.
+          </div>
+        `;
+        return;
+      }
+
+      if (!filtered.length) {
+        stage.innerHTML = `
+          <div class="empty-state">
+            ${songs.length === 0
+              ? 'Chưa có bài hát nào trong máy.<br/>Hãy bấm nút <b>⚙</b> &rarr; chọn <b>↻ Cập nhật bài hát từ Google Drive</b>.'
+              : 'Không tìm thấy bài hát phù hợp.'}
+          </div>
+        `;
+        return;
+      }
+
+      const listEl = document.createElement("div");
+      listEl.className = "song-list";
+
+      filtered.forEach(song => {
+        const isFav = favorites.includes(song.id);
+        const toneVal = tones[song.id] ? `<span class="tone-badge">${tones[song.id]}</span>` : "";
+        const cueText = getFirstLyricCue(song);
+
+        const item = document.createElement("div");
+        item.className = "song-list-item";
+
+        const mainBox = document.createElement("div");
+        mainBox.className = "song-list-main";
+
+        const titleBtn = document.createElement("button");
+        titleBtn.type = "button";
+        titleBtn.className = "song-list-title-btn";
+        titleBtn.innerHTML = `${isFav ? '<span class="star-mini">★</span>' : ""}<span class="song-list-title-text">${shortTitle(song.title)}</span>${toneVal}`;
+        titleBtn.onclick = () => openSong(song.id);
+
+        mainBox.appendChild(titleBtn);
+
+        if (cueText) {
+          const cueEl = document.createElement("div");
+          cueEl.className = "song-list-cue";
+          cueEl.textContent = cueText;
+          cueEl.onclick = () => openSong(song.id);
+          mainBox.appendChild(cueEl);
+        }
+
+        const favBtn = document.createElement("button");
+        favBtn.type = "button";
+        favBtn.className = `list-fav-btn ${isFav ? "starred" : ""}`;
+        favBtn.title = "Đánh dấu yêu thích";
+        favBtn.textContent = isFav ? "★" : "☆";
+        favBtn.onclick = (e) => {
+          e.stopPropagation();
+          if (favorites.includes(song.id)) {
+            favorites = favorites.filter(id => id !== song.id);
+          } else {
+            favorites.push(song.id);
+          }
+          saveScopedData();
+          render();
+        };
+
+        item.appendChild(mainBox);
+        item.appendChild(favBtn);
+        listEl.appendChild(item);
+      });
+
+      stage.innerHTML = "";
+      stage.appendChild(listEl);
+    }
+
     function renderStage(filtered) {
+      homeBtn.classList.toggle("active", isHomeListMode);
+
+      if (isHomeListMode) {
+        renderHomeList(filtered);
+        return;
+      }
+
       if (!cfg.driveLink) {
         stage.innerHTML = `
           <div class="empty-state">
@@ -939,6 +1153,12 @@
         settingsMsg.textContent = errMsg;
       }
     }
+
+    homeBtn.onclick = () => {
+      isHomeListMode = true;
+      render();
+      stage.scrollTop = 0;
+    };
 
     searchInput.oninput = (e) => {
       searchQuery = e.target.value;
