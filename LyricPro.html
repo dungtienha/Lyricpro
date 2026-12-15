@@ -206,43 +206,33 @@
     .stage {
       flex: 1;
       overflow-y: auto;
-      padding: 20px 22px 110px;
+      padding: 14px 20px 110px;
       -webkit-overflow-scrolling: touch;
     }
 
-    .song-header {
+    .quick-bar {
       display: flex;
-      flex-direction: column;
-      gap: 14px;
-      padding-bottom: 18px;
-      margin-bottom: 20px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
       border-bottom: 1px solid var(--border);
     }
 
-    .title-row {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 14px;
-    }
-
-    .song-title {
-      margin: 0;
-      font-size: 30px;
-      line-height: 1.28;
-      font-weight: 700;
-    }
-
     .fav-btn {
-      width: 54px;
-      height: 54px;
+      width: 48px;
+      height: 44px;
       flex-shrink: 0;
-      border-radius: 14px;
+      border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--muted);
-      font-size: 28px;
+      font-size: 24px;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .fav-btn.starred {
@@ -251,37 +241,32 @@
       background: rgba(251, 191, 36, 0.15);
     }
 
-    .meta-controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-    }
-
     .tone-box {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 8px 14px;
+      border-radius: 12px;
+      padding: 4px 10px;
+      height: 44px;
     }
 
     .tone-label {
-      font-size: 17px;
+      font-size: 16px;
       color: var(--muted);
       font-weight: 700;
+      white-space: nowrap;
     }
 
     .tone-input {
-      width: 112px;
-      height: 42px;
+      width: 96px;
+      height: 36px;
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 8px;
       background: var(--bg);
       color: var(--accent);
-      font-size: 20px;
+      font-size: 18px;
       font-weight: 700;
       text-align: center;
       outline: none;
@@ -295,17 +280,17 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      margin-left: auto;
+      flex-shrink: 0;
     }
 
     .font-btn {
-      height: 46px;
-      padding: 0 15px;
+      height: 44px;
+      padding: 0 13px;
       border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 700;
       cursor: pointer;
     }
@@ -692,6 +677,27 @@
       return (idx > 0 ? title.slice(0, idx) : title).trim();
     }
 
+    function cleanLyrics(rawLyrics = "", rawTitle = "") {
+      let text = String(rawLyrics || "").replace(/\r\n/g, "\n").trim();
+      const lines = text.split("\n");
+      if (lines.length > 0) {
+        const firstLine = lines[0].trim();
+        const titleHead = shortTitle(rawTitle);
+        const looksLikeHeader =
+          firstLine.includes("♪") ||
+          /\b\d+(\.\d+)?K\b/i.test(firstLine) ||
+          (titleHead && firstLine.toLowerCase().startsWith(titleHead.toLowerCase()));
+        if (looksLikeHeader) {
+          lines.shift();
+          while (lines.length > 0 && lines[0].trim() === "") {
+            lines.shift();
+          }
+          text = lines.join("\n");
+        }
+      }
+      return text;
+    }
+
     function renderStrip(filtered) {
       songStrip.innerHTML = "";
       if (!filtered.length) return;
@@ -739,36 +745,32 @@
       selectedId = song.id;
       const isFav = favorites.includes(song.id);
       const currentTone = tones[song.id] || "";
+      const bodyLyrics = cleanLyrics(song.lyrics, song.title);
 
       stage.innerHTML = `
-        <div class="song-header">
-          <div class="title-row">
-            <h1 class="song-title">${song.title}</h1>
-            <button id="toggleFavBtn" class="fav-btn ${isFav ? "starred" : ""}" title="Đánh dấu yêu thích">
-              ${isFav ? "★" : "☆"}
-            </button>
+        <div class="quick-bar">
+          <button id="toggleFavBtn" class="fav-btn ${isFav ? "starred" : ""}" title="Đánh dấu yêu thích">
+            ${isFav ? "★" : "☆"}
+          </button>
+
+          <div class="tone-box">
+            <span class="tone-label">Tone:</span>
+            <input
+              id="toneInput"
+              class="tone-input"
+              type="text"
+              placeholder="VD: Am, +2"
+              value="${currentTone.replace(/"/g, "&quot;")}"
+            />
           </div>
 
-          <div class="meta-controls">
-            <div class="tone-box">
-              <span class="tone-label">Tone:</span>
-              <input
-                id="toneInput"
-                class="tone-input"
-                type="text"
-                placeholder="VD: Am, +2"
-                value="${currentTone.replace(/"/g, "&quot;")}"
-              />
-            </div>
-
-            <div class="font-sizer">
-              <button id="fontDownBtn" class="font-btn" title="Giảm cỡ chữ">A-</button>
-              <button id="fontUpBtn" class="font-btn" title="Tăng cỡ chữ">A+</button>
-            </div>
+          <div class="font-sizer">
+            <button id="fontDownBtn" class="font-btn" title="Giảm cỡ chữ">A-</button>
+            <button id="fontUpBtn" class="font-btn" title="Tăng cỡ chữ">A+</button>
           </div>
         </div>
 
-        <div class="lyrics-box">${song.lyrics}</div>
+        <div class="lyrics-box">${bodyLyrics}</div>
       `;
 
       document.getElementById("toggleFavBtn").onclick = () => {
